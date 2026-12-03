@@ -1,9 +1,9 @@
 # YoutubeDownloader
 GTK3 UI for youtube,vimeo and others
 
-Version 1.6.5
+Version 1.6.6
 
-![Download](https://github.com/kanehekili/YoutubeDownloader/releases/download/1.6.5/ytdownloader1.6.5.tar)
+![Download](https://github.com/kanehekili/YoutubeDownloader/releases/download/1.6.6/ytdownloader1.6.6.tar)
 
 This simple GUI for the youtube-dl runs on linux. Goal was to get **high quality** audio and video using ffmepg where necessary.
 
@@ -75,29 +75,27 @@ Search for "ytdownloader" in pamac, yay or on AUR. If done by hand:
 * sudo apt update
 * sudo apt install ytdownloader
 
-### Manual install
-The ./install.sh file should install ffmpeg, if not available (thanks to @fischer-felix). The python gtk libs should be already installed.
 
 Below an exact description of dependent packages. 
 
 ### Prepare manual install on Debian
 ```
-sudo apt install python3-gi ffmpeg
+sudo apt install python3-gi gir1.2-gtk-3.0 ffmpeg
 ```
 ### Prepare manual install on Arch or Manjaro
 ```
-sudo pacman -Syu python-gobject ffmpeg
+sudo pacman -Syu python-gobject gtk3 ffmpeg
 ```
 
 ### Prepare manual install on Fedora
 Fedora does not ship `ffmpeg` in its default repositories due to patent restrictions. The first command adds RPM Fusion, a third-party repository that provides it.
 ```
 sudo dnf install https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
-sudo dnf install ffmpeg
+sudo dnf install python3-gobject gtk3 ffmpeg
 ```
 
 ### How to install(Manual)
-* Download the current YtDownloader*.tar ![here](https://github.com/kanehekili/YoutubeDownloader/releases/download/1.6.3/ytdownloader1.6.3.tar)
+* Download the ytdownloader*.tar from the download link (see above)
 * Unpack it and run the command  **sudo ./install.sh** in the unpacked folder.
 * Install just copies a desktop file and some python scripts to /opt/ytdownloader
 * ffmpeg will be installed if the packagemanager is recognized (thanks to @fischer-felix) , the additional python lib should be already installed
@@ -121,6 +119,10 @@ Then start the app with `python3 YtGui.py` from the `src` folder. Without that f
 Building the packages with the ant build in `build/` always needs VideoCut next to this project - copying the single file is enough to run it, not to build it.
 
 ### Changes
+ * 2026-12 Browser cookies force yt-dlp's web_embedded client, which embed restricted videos reject - excluding that client leaves no formats at all, so a failed cookie download now retries once without them
+ * 2026-12 Interrupt keeps the progress bar and reports "Download interrupted" instead of a finished download
+ * 2026-12 Retries are spaced 1-15s apart instead of firing within a second, so a stalling server gets time to recover; the JS challenge stack traces no longer reach the log
+ * 2026-11 Fix youtube extraction: quickjs delivered for debian derivates, dropped the player client pinning, bundled yt-dlp is the default backend
  * 2026-11 Fix for Youtube API
  * 2026-08 Audio only: choose the target format - mp3 (default), opus or the original stream
  * 2026-07 Show postprocessing (merging/extracting) status and a final "all done" message in the status bar

@@ -93,7 +93,7 @@ if "en" in lang[0]:
     TEXT_MAP["SEL_OPUS"] = "opus - best quality, small files"
     TEXT_MAP["SEL_ORIGINAL"] = "original - no conversion (m4a or webm)"
     TEXT_MAP["NO_DL"] = "Could not find yt-dlp. It should be in \n /usr/bin"
-    TEXT_MAP["STATUS_INTERRUPT"] = "Process interrupted"
+    TEXT_MAP["STATUS_INTERRUPT"] = "Download interrupted"
     TEXT_MAP["ALREADY_THERE"] = "File already downloaded"
     TEXT_MAP["STATUS_CONVERTING"] = "Converting audio..."
     TEXT_MAP["STATUS_MERGING"] = "Merging video and audio..."
@@ -365,9 +365,12 @@ def convertURL(rawData):
 
 def executeAsync(cmd, commander, targetDir):
     stdout_line = None
+    lastText = None
     popen = subprocess.Popen(cmd, cwd=targetDir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
     commander.setProcess(popen)
     for stdout_line in iter(popen.stdout.readline, ""):
+        if stdout_line.strip():
+            lastText = stdout_line
         yield stdout_line
     
     popen.stdout.flush()    
@@ -381,17 +384,23 @@ def executeAsync(cmd, commander, targetDir):
         if return_code == -9:
             raise StopAsyncIteration(_t("BTN_INTERRUPT"))
         #cropError throws most of the last line away - keep it all in the log
-        Log.warning("yt-dlp exit code %d, last line: %s", return_code, (stdout_line or "").rstrip())
-        form = cropError(stdout_line)
+        # yt-dlp's final line is sometimes blank - the message sits in the last non empty one
+        Log.warning("yt-dlp exit code %d, last line: %s", return_code, (lastText or "").rstrip())
+        form = cropError(lastText)
         raise Exception(form)
+
+
+# yt-dlp's JS challenge solver noise: the deno stack trace and its missing-formats warning
+JS_NOISE = re.compile(r'\[jsc|\$deno\$stdin\.js|NChallengeInput\(|Please report this issue'
+                      r'|n challenge solving failed|^\s+at ')
 
 
 def cropError(errorText):
     if errorText is None:
         return 
-    text = errorText.split('. ') 
+    text = errorText.split('. ')
     text = text[-1].split(";")
-    return text[0]
+    return text[0].rstrip()
 
 
 def errorToText(error):
@@ -452,12 +461,16 @@ class Downloader():
                       r'([0-9.]+)(KiB|MiB|GiB|TiB)\s+'
                       r'in\s+([0-9:]+)'
 )
-    
+
     TITLE = re.compile(r"\[download\] Destination: (.+?)(?:\s*\.[^.\/\s]+)$")
+    EMBED_BLOCKED = "Playback on other websites has been disabled"
+    # yt-dlp's 10 default retries fire within a second - this spaces them out
+    RETRY_SLEEP = ["--retry-sleep", "linear=1:15:2"]
     
     def __init__(self, receiver):
         self.client = receiver
         self.proc = None
+        self.interrupted = False
         self.res = ProcResult(res=_t("STATUS_FILE_DONE"))
         self.downloadtime = timedelta(minutes=0)
         self.downloadSize = 0.0
@@ -492,7 +505,7 @@ class Downloader():
                 args = ["-f", "bestvideo+bestaudio/best", "--merge-output-format", "mkv"]
             else:
                 args = ["-f", "bestvideo+bestaudio/best"]
-        return ["python3", YOUTUBE_DL, "-o", '%(title)s.%(ext)s'] + jsRuntimeArgs() + args
+        return ["python3", YOUTUBE_DL, "-o", '%(title)s.%(ext)s'] + jsRuntimeArgs() + self.RETRY_SLEEP + args
 
     def download(self, url, videomode, quality,browser,targetDir,audioFormat=None):
         # TODO --transcode-video to mp4?
@@ -506,11 +519,18 @@ class Downloader():
         # and masked unrelated errors with the same message.
         cmd = self._buildCommand(videomode, quality, audioFormat)
         #cookie hack: https://www.reddit.com/r/youtubedl/comments/1kezfg1/problems_with_ytdlp_on_yt/
-        if browser:
-            cookie = ["--cookies-from-browser",browser,url]
-        else:
-            cookie = [url]
-        command = cmd + cookie
+        if not browser:
+            return self._runDownload(cmd + [url], targetDir)
+
+        self._runDownload(cmd + ["--cookies-from-browser", browser, url], targetDir, mayRetry=True)
+        # the authenticated clients hit the owner's embed restriction, the anonymous ones do not
+        if self.EMBED_BLOCKED in (self.res.error or ""):
+            Log.info("Cookies rejected by the video owner - retrying without them")
+            self.res = ProcResult(res=_t("STATUS_FILE_DONE"))
+            self._runDownload(cmd + [url], targetDir)
+        return self.res
+
+    def _runDownload(self, command, targetDir, mayRetry=False):
         Log.info("yt-dlp: %s", " ".join(command))
         start = time.monotonic() - 1000
         try:
@@ -525,11 +545,19 @@ class Downloader():
                     self.res.error = err
         except StopAsyncIteration as error:
             Log.info("Download interrupted by user")
-            self.client.onProgress(None, _t("STATUS_INTERRUPT"))
+            self.client.onProgress(0.0, _t("STATUS_INTERRUPT"))
+            self.proc = None
+            # no completion call - it would overwrite the status with 100% and "done"
+            return self.res
 
         except Exception as error:
-            Log.exception("Download failed:")
-            self.res.error = errorToText(error)
+            text = errorToText(error)
+            # the embed restriction is expected on the cookie attempt - the retry handles it
+            if mayRetry and self.EMBED_BLOCKED in text:
+                Log.warning("Download failed: %s", text)
+            else:
+                Log.exception("Download failed:")
+            self.res.error = text
         self.proc = None
         if not self.res.hasError():
             self.client.onProgressDone(_t("STATUS_FILE_DONE"), self.filename)
@@ -590,15 +618,20 @@ class Downloader():
                 if "ERROR" in line:
                     Log.error("ytdl| %s", line.rstrip())
                     return cropError(line)
-                Log.debug("ytdl| %s", line.rstrip())
+                if not JS_NOISE.search(line):
+                    Log.debug("ytdl| %s", line.rstrip())
         return None
                 
     def stop(self):
+        self.interrupted = True
         if self.proc is None:
             Log.warning("Can't kill proc - no process running")
         else:
             Log.info("downloader - stop process")
             self.proc.kill()
+
+    def isInterrupted(self):
+        return self.interrupted
 
     def setProcess(self, popen):
         self.proc = popen
@@ -626,8 +659,11 @@ def getListInfo(url,loadGroup):
         if len(result[1]) > 0:
             # This is mostly an api problem
             stderr = result[1].decode("utf-8")
-            Log.error("ytdl stderr: %s", stderr.rstrip())
-            form = cropError(stderr)
+            # the JS challenge solver writes its stack trace to stderr on every call
+            stderr = "\n".join(l for l in stderr.splitlines() if not JS_NOISE.search(l)).rstrip()
+            if stderr:
+                Log.error("ytdl stderr: %s", stderr)
+                form = cropError(stderr)
             # return ProcResult(None,form)
         if len(result[0]) > 0:
             entries = result[0].decode("utf-8").splitlines()

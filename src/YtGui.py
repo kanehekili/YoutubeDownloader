@@ -896,12 +896,14 @@ class YTDownloader():
         self.current = None
         self.proc = None
         self.treeRows = treeRows
-    
+
     def interrupt(self):
         if self.proc is not None:
             self.proc.stop()
-            self.proc = None
-        
+
+    def isInterrupted(self):
+        return self.proc is not None and self.proc.isInterrupted()
+
     def run(self):
         fs = self.parent.fileStore
         if self.treeRows is None:
@@ -916,7 +918,7 @@ class YTDownloader():
         browser = self.parent.model.getBrowser()
 
         self.proc = Downloader(self)
-        while (aiter != None and self.proc is not None):
+        while (aiter != None and not self.isInterrupted()):
             self.current = aiter
             mode, targetDir = self._downloadType(fs, aiter)
             if currIndex >= 0 or fs.get_value(aiter, 2) < 99.99:
@@ -969,6 +971,8 @@ class YTDownloader():
         self.parent._longOperationDone()
         if res is not None:
             self.parent._showError(res)
+        elif self.isInterrupted():
+            self.parent.showStatus(_t("STATUS_INTERRUPT"))
         else:
             self.parent.showStatus(_t("STATUS_ALL_DONE"))
         return GLib.SOURCE_REMOVE

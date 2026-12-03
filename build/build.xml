@@ -110,7 +110,19 @@ project (same parent directory). Nothing can be built without it.
 		</exec>
 	</target>
 
-	<target name="deploy" depends="build_dir">
+	<!-- the README version and download link follow build.properties -->
+	<target name="sync_readme" depends="init">
+		<replaceregexp file="../README.md" byline="true">
+			<regexp pattern="^Version .*$"/>
+			<substitution expression="Version ${version}"/>
+		</replaceregexp>
+		<replaceregexp file="../README.md" byline="true">
+			<regexp pattern="^!\[Download\]\(.*\)$"/>
+			<substitution expression="![Download](https://github.com/kanehekili/YoutubeDownloader/releases/download/${version}/ytdownloader${version}.tar)"/>
+		</replaceregexp>
+	</target>
+
+	<target name="deploy" depends="build_dir,sync_readme">
 		<delete>
 			<fileset dir="." includes="**/*.tar*"/>
 		</delete>	
