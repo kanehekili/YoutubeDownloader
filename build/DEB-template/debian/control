@@ -12,7 +12,7 @@ Architecture: amd64
 Depends: ffmpeg, gir1.2-gtk-3.0, python3-gi, ${shlibs:Depends}, ${misc:Depends}
 Breaks: ytdownloader (<< 1.7.0)
 Replaces: ytdownloader (<< 1.7.0)
-Description: VideoHarvest - download video and audio from YouTube and many websites
+Description: VideoHarvest - best video and audio quality from YouTube and many websites
  Drag a link from your browser into the list and press Download.
  VideoHarvest fetches video or audio in high quality from YouTube, Vimeo,
  Rumble, German Mediatheks and many other sites supported by yt-dlp.

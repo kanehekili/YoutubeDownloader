@@ -1,11 +1,11 @@
 # VideoHarvest
-Download video and audio from YouTube, Vimeo, Rumble, Mediatheks and many more. Formerly YoutubeDownloader.
+Get the best video and audio from YouTube, Vimeo, Rumble, Mediatheks and many more. Formerly YoutubeDownloader.
 
 Version 1.7.0
 
 ![Download](https://github.com/kanehekili/YoutubeDownloader/releases/download/1.7.0/videoharvest1.7.0.tar)
 
-VideoHarvest is a Linux app for downloading **high quality** video and audio. It uses yt-dlp, and ffmpeg where necessary.
+The goal of VideoHarvest is the **best possible quality**: it fetches the best video and the best audio with yt-dlp and joins them with ffmpeg where necessary.
 
 ![Screenshot](./Yt.png)
 
