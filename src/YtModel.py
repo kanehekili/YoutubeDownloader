@@ -39,8 +39,8 @@ else:
     YOUTUBE_DL = None
 
 TEXT_MAP = {}
-if "en" in lang[0]:
-    TEXT_MAP["TITLE"] = "Video Downloader"
+if not (lang[0] or "").startswith("de"):
+    TEXT_MAP["TITLE"] = "VideoHarvest"
     TEXT_MAP["LABEL_DROP_AREA"] = "Drop URLs onto list below"
     TEXT_MAP["BUTTON_OK"] = "Download"
     TEXT_MAP["BTN_INTERRUPT"] = " Interrupt "
@@ -105,8 +105,8 @@ if "en" in lang[0]:
     TEXT_MAP["STATUS_UPDATING"] = "Updating yt-dlp..."
     TEXT_MAP["STATUS_BUSY_DROP"] = "Download running - no new URLs accepted"
     
-elif "de" in lang[0]:
-    TEXT_MAP["TITLE"] = "Video Downloader"
+else:
+    TEXT_MAP["TITLE"] = "VideoHarvest"
     TEXT_MAP["LABEL_DROP_AREA"] = "URLs auf die Liste ziehen"
     TEXT_MAP["BUTTON_OK"] = "Download"
     TEXT_MAP["BTN_INTERRUPT"] = "Stoppen "

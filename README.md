@@ -1,11 +1,11 @@
-# YoutubeDownloader
-GTK3 UI for youtube,vimeo and others
+# VideoHarvest
+Download video and audio from YouTube, Vimeo, Rumble, Mediatheks and many more. Formerly YoutubeDownloader.
 
-Version 1.6.6
+Version 1.7.0
 
-![Download](https://github.com/kanehekili/YoutubeDownloader/releases/download/1.6.6/ytdownloader1.6.6.tar)
+![Download](https://github.com/kanehekili/YoutubeDownloader/releases/download/1.7.0/videoharvest1.7.0.tar)
 
-This simple GUI for the youtube-dl runs on linux. Goal was to get **high quality** audio and video using ffmepg where necessary.
+VideoHarvest is a Linux app for downloading **high quality** video and audio. It uses yt-dlp, and ffmpeg where necessary.
 
 ![Screenshot](./Yt.png)
 
@@ -28,7 +28,7 @@ This simple GUI for the youtube-dl runs on linux. Goal was to get **high quality
 
 * Multi selection via "CRTL+A" 
 
-* Can also be started via terminal with "ytgui"
+* Can also be started via terminal with "videoharvest" (or "ytgui")
 
 * Switch between single and palylist download
 
@@ -64,16 +64,16 @@ If yt-dl is provided by your distro, you may not need to update it. However a lo
 
 
 ### Install on Arch or Manjaro
-Search for "ytdownloader" in pamac, yay or on AUR. If done by hand:
-* Download PKGBUILD from https://aur.archlinux.org/packages/ytdownloader/
+Search for "videoharvest" in pamac, yay or on AUR. If done by hand:
+* Download PKGBUILD from https://aur.archlinux.org/packages/videoharvest/
 * Open terminal and execute "makepkg -s"
-* sudo pacman -U ytdownloader.... 
+* sudo pacman -U videoharvest.... 
 
 ### Install on Ubuntu 24.04 (Noble) or newer and Linux Mint equivalents
 * (sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 10FA0B428C349916)
 * sudo add-apt-repository ppa:jentiger-moratai/mediatools
 * sudo apt update
-* sudo apt install ytdownloader
+* sudo apt install videoharvest
 
 
 Below an exact description of dependent packages. 
@@ -95,7 +95,7 @@ sudo dnf install python3-gobject gtk3 ffmpeg
 ```
 
 ### How to install(Manual)
-* Download the ytdownloader*.tar from the download link (see above)
+* Download the videoharvest*.tar from the download link (see above)
 * Unpack it and run the command  **sudo ./install.sh** in the unpacked folder.
 * Install just copies a desktop file and some python scripts to /opt/ytdownloader
 * ffmpeg will be installed if the packagemanager is recognized (thanks to @fischer-felix) , the additional python lib should be already installed
@@ -116,9 +116,11 @@ cp ../VideoCut/src/FFMPEGTools.py src/
 
 Then start the app with `python3 YtGui.py` from the `src` folder. Without that file Python stops with `ModuleNotFoundError: No module named 'FFMPEGTools'`.
 
-Building the packages with the ant build in `build/` always needs VideoCut next to this project - copying the single file is enough to run it, not to build it.
+Building the packages with `gradle build_all` always needs VideoCut next to this project - copying the single file is enough to run it, not to build it.
 
 ### Changes
+ * 2026-12 Youtube Downloader is now called VideoHarvest, with a new app icon
+ * 2026-12 Fixed missing texts on systems that are neither English nor German
  * 2026-12 Browser cookies force yt-dlp's web_embedded client, which embed restricted videos reject - excluding that client leaves no formats at all, so a failed cookie download now retries once without them
  * 2026-12 Interrupt keeps the progress bar and reports "Download interrupted" instead of a finished download
  * 2026-12 Retries are spaced 1-15s apart instead of firing within a second, so a stalling server gets time to recover; the JS challenge stack traces no longer reach the log

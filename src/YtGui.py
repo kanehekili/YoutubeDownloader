@@ -44,7 +44,7 @@ class YtWindow(Gtk.Window):
         self.currentProc = None
         
     def _initWidgets(self):
-        self.set_icon_from_file(OSTools().joinPathes(ICON_DIR, "youtube.png"))
+        self.set_icon_from_file(OSTools().joinPathes(ICON_DIR, "videoharvest.png"))
         self.set_default_size(self.model.getScreenX(), self.model.getScreenY())
         toolVbox = self._createToolbar()
         self.list = self._createList()
@@ -84,7 +84,8 @@ class YtWindow(Gtk.Window):
         self.update.set_tooltip_text(_t("TIP_TOOL_UPDATE"))
         self.update.connect("clicked", self.on_tool_update)        
         if self.model.hasDistroYT():
-            self.switcher = Gtk.ToggleToolButton(icon_name="package-remove")
+            self.switcher = Gtk.ToggleToolButton()
+            self.switcher.set_icon_widget(self._makeIcon("BackendDistro.png"))
             self.switcher.set_tooltip_text(_t('DISTRO_YT'))
             self.switcher.connect('toggled', self.onSwitchBackend)
         else:
@@ -251,12 +252,12 @@ class YtWindow(Gtk.Window):
     def onSwitchBackend(self, widget):
         mode = widget.get_active()  # (GIT if pressed, Distro if not)
         if mode:
-            widget.set_icon_name('package-reinstall') #Git stuff -ignore distro if installed
+            widget.set_icon_widget(self._makeIcon("BackendGit.png")) #Git stuff -ignore distro if installed
             self.update.set_sensitive(True) 
             YtModel.YOUTUBE_DL =YtModel.INTRINSIC_YT_PATH
             self.model.setYtBackend(YtModel.BACKEND_LOCAL)
         else:
-            widget.set_icon_name('package-remove')#revert to old distro stuff
+            widget.set_icon_widget(self._makeIcon("BackendDistro.png"))#revert to old distro stuff
             self.update.set_sensitive(False)
             YtModel.YOUTUBE_DL =YtModel.DISTRO_DL
             self.model.setYtBackend(YtModel.BACKEND_DISTRO)
