@@ -238,11 +238,12 @@ tasks.register("install_local") {
 tasks.register("clean") {
     description = "Delete the dist/ output directory"
     group       = "build"
+    mustRunAfter "update_binaries"
     doLast { delete outDir }
 }
 
-// "clean" wipes dist/ - so whenever it is part of the build, it runs first
-tasks.matching { t -> t.name.startsWith("build_") || t.name in ["update_readme", "update_binaries", "install_local"] }
+// "clean" wipes dist/ - it runs after the downloads and before everything else
+tasks.matching { t -> t.name.startsWith("build_") || t.name in ["update_readme", "install_local"] }
      .configureEach { mustRunAfter "clean" }
 
 // every package contains the downloaded binaries
