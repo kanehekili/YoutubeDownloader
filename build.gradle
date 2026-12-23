@@ -1,0 +1,261 @@
+import org.apache.tools.ant.filters.ReplaceTokens
+import java.security.MessageDigest
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+
+def version    = gradle.ext.version
+def pkgrelease = gradle.ext.pkgrelease
+def distros    = gradle.ext.distros
+
+// All output goes to dist/ - templates in build/ are never touched by "clean"
+def outDir = file("dist")
+
+// Keeps gradle's own files out of build/, which holds the packaging templates
+layout.buildDirectory = file("dist/.gradle-build")
+
+// Shared code, vendored from VideoCut at build time
+def sharedTools = file("../VideoCut/src/FFMPEGTools.py")
+
+// Name of the install folder in /opt and of the root folder in the release tar
+def appDir = "ytdownloader"
+
+// ── helpers ───────────────────────────────────────────────────────────────────
+
+def computeSHA256(File f) {
+    def md = MessageDigest.getInstance("SHA-256")
+    f.eachByte(65536) { bytes, len -> md.update(bytes, 0, len) }
+    md.digest().encodeHex().toString()
+}
+
+// ReplaceTokens expects a plain Map<String,String>; coerce GStrings to String
+def tok(Map m) { m.collectEntries { k, v -> [k.toString(), v.toString()] } }
+
+def stageDir = { String sub -> file("${outDir}/stage/${sub}") }
+
+// Run a command, show its output and stop the build when it fails
+def run = { List<String> cmd, File dir ->
+    def proc = new ProcessBuilder(cmd).directory(dir).redirectErrorStream(true).start()
+    proc.inputStream.eachLine { println "  $it" }
+    def rc = proc.waitFor()
+    if (rc != 0) {
+        throw new GradleException("${cmd.join(' ')} failed with exit code ${rc}")
+    }
+}
+
+// Copy python sources, FFMPEGTools and icons into a staging directory
+def stageSources = { File dst ->
+    if (!sharedTools.isFile()) {
+        throw new GradleException(
+            "FFMPEGTools.py not found at ${sharedTools}\n" +
+            "The shared code lives in VideoCut, which has to be checked out " +
+            "next to this project (same parent directory).")
+    }
+    copy {
+        from("src") { include "YtGui.py" }
+        into dst
+        filter(ReplaceTokens, tokens: tok([xxxx: version]))
+    }
+    copy {
+        from("src") { include "YtModel.py", "*.png" }
+        from sharedTools
+        into dst
+    }
+    copy { from "src/icons" into "${dst}/icons" }
+}
+
+// Copy the menu entry and the downloaded binaries
+def stageAddons = { File dst ->
+    copy {
+        from("build") { include "YtGui.desktop", "yt-dlp", "qjs" }
+        into dst
+    }
+}
+
+// Release layout: everything in one folder, plus the install scripts
+def stageApp = { File dst ->
+    dst.mkdirs()
+    stageSources(dst)
+    stageAddons(dst)
+    copy {
+        from("build") { include "*install*.sh" }
+        into dst
+    }
+}
+
+// Create an uncompressed tar; arcName becomes the single root directory inside.
+// ant.tar stamps 644 on everything, so executables get their own fileset.
+def makeTar = { File tarFile, String arcName, File sourceDir ->
+    def execFiles = ["*.sh", "debian/rules", "**/YtGui.py", "**/yt-dlp", "**/qjs"]
+        .collect { "${arcName}/${it}" }.join(",")
+    new groovy.ant.AntBuilder().tar(destfile: tarFile) {
+        tarfileset(dir: sourceDir.parent, includes: "${arcName}/**", excludes: execFiles)
+        tarfileset(dir: sourceDir.parent, includes: execFiles, filemode: "755")
+    }
+}
+
+// ── update README version references ─────────────────────────────────────────
+
+tasks.register("update_readme") {
+    description = "Rewrite version references in README.md to match settings.gradle"
+    group       = "packaging"
+    doLast {
+        def readme    = file("README.md")
+        def text      = readme.text
+        def headerPat = ~/(?m)^Version \d+\.\d+\.\d+$/
+        def linkPat   = ~/(?m)^!\[Download\]\(.*\)$/
+
+        if (!(text =~ headerPat)) {
+            throw new GradleException("README.md: no 'Version x.y.z' header line found - version not synced")
+        }
+        if (!(text =~ linkPat)) {
+            throw new GradleException("README.md: no release download link found - version not synced")
+        }
+
+        text = text.replaceFirst(headerPat, "Version ${version}")
+        text = text.replaceFirst(linkPat,
+            "![Download](https://github.com/kanehekili/YoutubeDownloader/releases/download/${version}/videoharvest${version}.tar)")
+        readme.text = text
+        println "  README.md synced to version ${version}"
+    }
+}
+
+// ── bundled binaries ──────────────────────────────────────────────────────────
+
+tasks.register("update_binaries") {
+    description = "Download the latest yt-dlp and quickjs into build/"
+    group       = "packaging"
+    doLast {
+        run(["bash", "updateYtdl.sh"], file("build"))
+        run(["bash", "updateQjs.sh"], file("build"))
+    }
+}
+
+// ── AUR ───────────────────────────────────────────────────────────────────────
+
+tasks.register("build_aur") {
+    description = "Generate dist/AUR/PKGBUILD, .SRCINFO and the release tarball"
+    group       = "packaging"
+
+    doLast {
+        def stage  = stageDir(appDir)
+        def aurOut = file("${outDir}/AUR")
+        delete stage
+        aurOut.mkdirs()
+        stageApp(stage)
+
+        def tarFile = file("${outDir}/videoharvest${version}.tar")
+        makeTar(tarFile, appDir, stage)
+
+        def sha256 = computeSHA256(tarFile)
+        println "  AUR source tarball : ${tarFile.name}  sha256=${sha256}"
+
+        copy {
+            from "build/AUR-template/PKGBUILD"
+            into aurOut
+            filter(ReplaceTokens, tokens: tok([
+                xxx      : version,
+                xpkgrelx : pkgrelease,
+                sha256sum: sha256,
+            ]))
+        }
+
+        def srcInfo = ["makepkg", "--printsrcinfo"].execute(null as List, aurOut)
+        def out = new StringBuilder(), err = new StringBuilder()
+        srcInfo.waitForProcessOutput(out, err)
+        if (srcInfo.exitValue() != 0) {
+            throw new GradleException("makepkg --printsrcinfo failed: ${err}")
+        }
+        file("${aurOut}/.SRCINFO").text = out.toString()
+        println "  .SRCINFO generated"
+
+        delete stage
+    }
+}
+
+// ── DEB (one task per ubuntu distro) ─────────────────────────────────────────
+
+distros.findAll { _name, cfg -> cfg.type == "ubuntu" }.each { _name, cfg ->
+
+    tasks.register("build_${_name}") {
+        description = "Generate dist/DEB tarball for Ubuntu ${cfg.codename}"
+        group       = "packaging"
+
+        doLast {
+            def buildName = "videoharvest_${version}+${pkgrelease}~${cfg.codename}"
+            def ubuStage  = stageDir(buildName)
+            def debOut    = file("${outDir}/DEB")
+            delete ubuStage
+            debOut.mkdirs()
+
+            stageSources(file("${ubuStage}/opt"))
+            stageAddons(file("${ubuStage}/addons"))
+
+            def timestamp = ZonedDateTime.now()
+                .format(DateTimeFormatter.ofPattern("EEE, dd MMM yyyy HH:mm:ss Z", Locale.ENGLISH))
+
+            copy {
+                from("build/DEB-template/debian") { exclude "changelog" }
+                into "${ubuStage}/debian"
+            }
+            copy {
+                from "build/DEB-template/debian/changelog"
+                into "${ubuStage}/debian"
+                filter(ReplaceTokens, tokens: tok([
+                    ubu     : cfg.codename,
+                    xxx     : version,
+                    xpkgrelx: pkgrelease,
+                    xtsx    : timestamp,
+                    changes : file("build/changes.txt").text,
+                ]))
+            }
+
+            def tarFile = file("${debOut}/${buildName}.tar")
+            makeTar(tarFile, buildName, ubuStage)
+            println "  -> ${tarFile.name}"
+
+            delete ubuStage
+        }
+    }
+}
+
+// ── local test install ────────────────────────────────────────────────────────
+
+tasks.register("install_local") {
+    description = "Install into /opt/${appDir} for testing (asks for root)"
+    group       = "packaging"
+    dependsOn "update_binaries"
+    doLast {
+        def stage = stageDir(appDir)
+        delete stage
+        stageApp(stage)
+        run(["pkexec", "/bin/bash", "${stage}/install.sh".toString()], projectDir)
+        delete stage
+    }
+}
+
+// ── aggregate ─────────────────────────────────────────────────────────────────
+
+tasks.register("clean") {
+    description = "Delete the dist/ output directory"
+    group       = "build"
+    doLast { delete outDir }
+}
+
+// "clean" wipes dist/ - so whenever it is part of the build, it runs first
+tasks.matching { t -> t.name.startsWith("build_") || t.name in ["update_readme", "update_binaries", "install_local"] }
+     .configureEach { mustRunAfter "clean" }
+
+// every package contains the downloaded binaries
+tasks.matching { t -> t.name.startsWith("build_") && t.name != "build_all" }
+     .configureEach { dependsOn "update_binaries" }
+
+tasks.register("build_all") {
+    description = "Build all packages: AUR, DEB x${distros.count { it.value.type == 'ubuntu' }}"
+    group       = "packaging"
+    dependsOn "clean"
+    dependsOn "update_readme"
+    dependsOn tasks.matching { t -> t.name.startsWith("build_") && t.name != "build_all" }
+    doLast { delete file("${outDir}/stage") }
+}
+
+defaultTasks "build_all"

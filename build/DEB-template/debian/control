@@ -1,4 +1,4 @@
-Source: ytdownloader
+Source: videoharvest
 Maintainer: Kanehekili <kanehekili.media@gmail.com>
 Section: video
 Priority: optional
@@ -7,9 +7,30 @@ Standards-Version: 4.6.2
 Homepage: https://github.com/kanehekili/YoutubeDownloader
 Rules-Requires-Root: no
 
-Package: ytdownloader
+Package: videoharvest
 Architecture: amd64
 Depends: ffmpeg, gir1.2-gtk-3.0, python3-gi, ${shlibs:Depends}, ${misc:Depends}
-Description: GTK GUI for downloading videos - yt-dlp
+Breaks: ytdownloader (<< 1.7.0)
+Replaces: ytdownloader (<< 1.7.0)
+Description: VideoHarvest - download video and audio from YouTube and many websites
+ Drag a link from your browser into the list and press Download.
+ VideoHarvest fetches video or audio in high quality from YouTube, Vimeo,
+ Rumble, German Mediatheks and many other sites supported by yt-dlp.
+ .
+  * MP4, MKV or automatic container selection
+  * audio only as mp3, opus or the original stream
+  * single videos or whole playlists
+  * yt-dlp and a JavaScript runtime included, nothing else to set up
+ .
+ Formerly known as Youtube Downloader (ytdownloader).
 Section: video
 Priority: optional
+
+Package: ytdownloader
+Architecture: all
+Depends: videoharvest, ${misc:Depends}
+Section: oldlibs
+Priority: optional
+Description: transitional package for VideoHarvest
+ Youtube Downloader is now called VideoHarvest. This empty package installs
+ videoharvest and can be removed safely afterwards.

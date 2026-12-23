@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35ab78"/><stop offset="1" stop-color="#0e4a35"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#fff0a0"/><stop offset="0.45" stop-color="#ffc933"/><stop offset="1" stop-color="#f08c00"/></linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c97a00"/><stop offset="1" stop-color="#8a4300"/></linearGradient>
+    <linearGradient id="bowl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9c08f"/><stop offset="0.28" stop-color="#fffdf4"/><stop offset="0.6" stop-color="#ecd7a8"/><stop offset="1" stop-color="#a5824a"/></linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0.35" stop-color="#5b3c10" stop-opacity="0"/><stop offset="1" stop-color="#5b3c10" stop-opacity="0.5"/></linearGradient>
+    <linearGradient id="inner" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e4319"/><stop offset="1" stop-color="#b8965a"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3e2ba"/><stop offset="0.3" stop-color="#ffffff"/><stop offset="1" stop-color="#cfae72"/></linearGradient>
+    <radialGradient id="ground"><stop offset="0" stop-color="#000" stop-opacity="0.45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <path id="arrow" d="M196 66 H292 V176 H366 L244 338 L122 176 H196 Z" stroke-width="16" stroke-linejoin="round"/>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="104" fill="url(#bg)"/>
+  <ellipse cx="256" cy="444" rx="150" ry="22" fill="url(#ground)"/>
+
+  <!-- back of the bowl -->
+  <ellipse cx="256" cy="296" rx="180" ry="50" fill="url(#rim)"/>
+  <ellipse cx="256" cy="298" rx="160" ry="38" fill="url(#inner)"/>
+
+  <!-- arrow: stacked copies form the thickness, the last one is the face -->
+  <g fill="url(#side)" stroke="url(#side)">
+    <use xlink:href="#arrow" x="26" y="10"/><use xlink:href="#arrow" x="22" y="8.5"/>
+    <use xlink:href="#arrow" x="18" y="7"/><use xlink:href="#arrow" x="14" y="5.5"/>
+    <use xlink:href="#arrow" x="10" y="4"/><use xlink:href="#arrow" x="5" y="2"/>
+  </g>
+  <use xlink:href="#arrow" fill="url(#face)" stroke="url(#face)"/>
+  <path d="M198 176 V68 H288" fill="none" stroke="#fffbe0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+
+  <!-- front of the bowl covers the arrow tip -->
+  <path d="M76 296 C80 380 130 446 190 446 H322 C382 446 432 380 436 296 A180 50 0 0 1 76 296 Z" fill="url(#bowl)"/>
+  <path d="M76 296 C80 380 130 446 190 446 H322 C382 446 432 380 436 296 A180 50 0 0 1 76 296 Z" fill="url(#shade)"/>
+  <path d="M76 296 A180 50 0 0 0 436 296 L416 298 A160 38 0 0 1 96 298 Z" fill="url(#rim)"/>
+
+  <!-- play triangle -->
+  <path d="M236 368 L288 398 L236 428 Z" fill="#14654a" stroke="#14654a" stroke-width="10" stroke-linejoin="round"/>
+</svg>

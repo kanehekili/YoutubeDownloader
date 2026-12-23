@@ -16,6 +16,7 @@ chmod a+rx /opt/ytdownloader/yt-dlp
 chmod a+rx /opt/ytdownloader/qjs
 # -f: a reinstall must not fail on an existing link
 ln -sf /opt/ytdownloader/YtGui.py /usr/bin/YtGui
+ln -sf /opt/ytdownloader/YtGui.py /usr/bin/videoharvest
 
 if test -f "/usr/bin/yt-dlp"; then
 	echo "yt-dlp installed in /usr/bin"

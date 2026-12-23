@@ -1,2 +1,3 @@
-  * Audio only: choose the target format - mp3 (default), opus or the original stream
-  * Show postprocessing (merging/extracting) status and a final "all done" message in the status bar
+  * Youtube Downloader is now called VideoHarvest
+  * New icons for the app and the yt-dlp switch button
+  * Fix missing texts on systems that are neither English nor German

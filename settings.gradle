@@ -1,0 +1,14 @@
+rootProject.name = "videoharvest"
+
+// ── Release config ────────────────────────────────────────────────────────────
+// Edit version / pkgrelease here, then run:  gradle build_all
+gradle.ext.version    = "1.7.0"
+gradle.ext.pkgrelease = "1"
+
+// ── Target distros ────────────────────────────────────────────────────────────
+// Add / remove ubuN entries to change Ubuntu targets.
+gradle.ext.distros = [
+    ubu0: [type: "ubuntu", codename: "noble"],
+    ubu1: [type: "ubuntu", codename: "resolute"],
+    ubu2: [type: "ubuntu", codename: "stonking"],
+]

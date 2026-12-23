@@ -1,7 +1,7 @@
-#im ytdownloader Verzeichnis
+#in the videoharvest directory
 debuild -S -kDC812EABD0C1DAC0
 #dann:
-dput ppa:jentiger-moratai/mediatools ytdownloader_1.x.x._source.changes
+dput ppa:jentiger-moratai/mediatools videoharvest_1.x.x._source.changes
 #baut momentan für "focal"
 #Im "changelog Version und target ändern, anpassen, z.B 0.3.8-4~xenial1.0
 #install:
